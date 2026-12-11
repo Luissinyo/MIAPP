@@ -513,4 +513,260 @@ function buildSmartDiagnosis(rawInput, bestSol, diff, ex) {
 
   // 1. Detectar cambio de tiempo verbal (ej. "going to" / "-ing" frente a Presente Simple)
   if (
-    (userNorm.includes("going to") || /\b
+    (userNorm.includes("going to") || /\b\w+ing\b/.test(userNorm)) &&
+    !solNorm.includes("going to") &&
+    !/\b\w+ing\b/.test(solNorm)
+  ) {
+    notes.push("⏱️ <strong>Tiempo verbal:</strong> Has usado futuro/continuo (<code>going to</code> o <code>-ing</code>), mientras que esta frase pide <strong>Presente Simple</strong> para expresar un hecho habitual.");
+  }
+
+  // 2. Comprobar sujetos en inglés de forma precisa (solo si realmente faltan)
+  if (state.course.idioma_codigo.startsWith("en")) {
+    const pronouns = ["i", "you", "he", "she", "it", "we", "they"];
+    pronouns.forEach(p => {
+      const expectedCount = solNormWords.filter(w => w === p).length;
+      const actualCount = userNormWords.filter(w => w === p).length;
+      if (expectedCount > 0 && actualCount === 0) {
+        notes.push(`👤 <strong>Sujeto omitido:</strong> En inglés es obligatorio poner el pronombre <code>${p === "i" ? "I" : p}</code>.`);
+      } else if (expectedCount > actualCount && actualCount > 0) {
+        notes.push(`👤 <strong>Segunda cláusula:</strong> Pusiste el sujeto <code>${p === "i" ? "I" : p}</code> una vez, pero falta repetirlo en la otra parte de la oración.`);
+      }
+    });
+  }
+
+  // 3. Detectar orden alterado si usó exactamente las mismas palabras
+  if (
+    cleanMissing.length > 0 &&
+    cleanMissing.length === cleanExtra.length &&
+    cleanMissing.map(normalize).sort().join("|") === cleanExtra.map(normalize).sort().join("|")
+  ) {
+    notes.push("🔀 <strong>Orden de palabras:</strong> Tienes las palabras correctas, pero el orden dentro de la frase no es el adecuado.");
+  } else {
+    // 4. Indicar exactamente qué palabras faltaron y cuáles sobraron
+    if (cleanMissing.length > 0) {
+      notes.push(`🧩 <strong>Te faltó incluir:</strong> <code>${cleanMissing.join(", ")}</code>`);
+    }
+    if (cleanExtra.length > 0) {
+      notes.push(`✏️ <strong>Sobra o difiere del modelo:</strong> <code>${cleanExtra.join(", ")}</code>`);
+    }
+  }
+
+  // 5. Mostrar la regla general de la unidad como referencia separada
+  const generalRule = ex.nota_gramatical || ex.explicacion_error;
+  let html = `<ul class="diag-list">${notes.map(n => `<li>${n}</li>`).join("")}</ul>`;
+  if (generalRule) {
+    html += `<div class="rule-ref">📌 <strong>Regla de referencia de la unidad:</strong> ${generalRule}</div>`;
+  }
+  return html;
+}
+
+// === FASE 3: COMPROBACIÓN Y DIAGNÓSTICO ===
+function checkAnswer() {
+  hideWordTooltip();
+  stopSpeechRecognition();
+  const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
+  const isVoice = ex.tipo === "pronunciacion" && !state.cantSpeakMode;
+  const rawInput = isVoice ? state.spokenText : el.userAnswer.value;
+
+  if (!rawInput.trim()) return alert("Responde antes de comprobar.");
+
+  const candidates = [ex.solucion, ...(ex.soluciones_alternativas || [])];
+  const userNorm = normalize(rawInput);
+
+  // Comprobar si coincide con la solución principal o alguna alternativa válida
+  const matchedCandidate = candidates.find(cand => normalize(cand) === userNorm);
+
+  el.btnCheckAnswer.classList.add("hidden");
+  el.feedbackPanel.classList.remove("hidden", "correct", "incorrect");
+
+  if (matchedCandidate) {
+    el.feedbackPanel.classList.add("correct");
+    el.feedbackTitle.textContent = "✅ ¡Exacto!";
+    el.diffOutput.innerHTML = `<span class="word-ok">${matchedCandidate}</span>`;
+    el.feedbackExplanation.innerHTML = ex.nota_gramatical || ex.explicacion_error || "Estructura y vocabulario correctos.";
+  } else {
+    // Elegir la alternativa más cercana al texto del usuario para hacer el diff
+    let bestSol = candidates[0];
+    let bestDiff = computeWordDiff(rawInput, bestSol);
+
+    candidates.slice(1).forEach(cand => {
+      const d = computeWordDiff(rawInput, cand);
+      if (d.matchedCount > bestDiff.matchedCount) {
+        bestSol = cand;
+        bestDiff = d;
+      }
+    });
+
+    const userHtml = bestDiff.userTokens
+      .map(t => `<span class="${t.status === "ok" ? "word-ok" : "word-err"}">${t.word}</span>`)
+      .join(" ");
+
+    el.feedbackPanel.classList.add("incorrect");
+    el.feedbackTitle.textContent = "❌ Diagnóstico de tu respuesta:";
+    el.diffOutput.innerHTML = `
+      <div><strong>Tu respuesta:</strong> ${userHtml}</div>
+      <div style="margin-top:6px;"><strong>Solución esperada:</strong> <span class="word-ok">${bestSol}</span></div>
+    `;
+    el.feedbackExplanation.innerHTML = buildSmartDiagnosis(rawInput, bestSol, bestDiff, ex);
+    addToReviewQueue(ex);
+  }
+
+  if (ex.version_nativa) {
+    el.nativeBox.classList.remove("hidden");
+    el.nativeText.textContent = ex.version_nativa;
+  } else {
+    el.nativeBox.classList.add("hidden");
+  }
+}
+
+function addToReviewQueue(ex) {
+  if (!state.reviewQueue.some(item => item.solucion === ex.solucion)) {
+    state.reviewQueue.push({
+      prompt: ex.prompt || ex.frase_objetivo || "Construye esta frase:",
+      solucion: ex.solucion,
+      explicacion: ex.nota_gramatical || ex.explicacion_error || ""
+    });
+    localStorage.setItem("lc_reviews", JSON.stringify(state.reviewQueue));
+    updateBadges();
+    renderReviews();
+  }
+}
+
+function nextExercise() {
+  if (state.currentExerciseIndex + 1 < state.activeNode.ejercicios.length) {
+    state.currentExerciseIndex++;
+    renderCurrentExercise();
+  } else {
+    completeCurrentNode();
+  }
+}
+
+function startConversationPhase() {
+  el.phaseExercise.classList.add("hidden");
+  el.phaseConversation.classList.remove("hidden");
+  el.chatFeedback.classList.add("hidden");
+  el.btnFinishNode.classList.add("hidden");
+
+  const conv = state.activeNode.conversacion;
+  el.chatContextEs.textContent = conv.contexto_es || "Responde usando las estructuras de la unidad.";
+
+  el.chatHistory.innerHTML = "";
+  const botBubble = document.createElement("div");
+  botBubble.className = "chat-msg bot";
+  renderInteractiveSentence(botBubble, conv.pregunta_inicial, conv.glosario || {});
+  el.chatHistory.appendChild(botBubble);
+
+  speakText(conv.pregunta_inicial, 1.0);
+}
+
+function handleChatSubmit() {
+  const msg = el.chatUserInput.value.trim();
+  if (!msg) return;
+  el.chatHistory.innerHTML += `<div class="chat-msg user">${msg}</div>`;
+  el.chatUserInput.value = "";
+
+  const conv = state.activeNode.conversacion;
+  const usedConnector = state.activeUnit.teoria.conectores.some(c => normalize(msg).includes(normalize(c.palabra)));
+
+  setTimeout(() => {
+    el.chatHistory.innerHTML += `<div class="chat-msg bot">${conv.respuesta_bot}</div>`;
+    el.chatFeedback.classList.remove("hidden");
+    el.chatFeedback.innerHTML = `
+      ${usedConnector ? "✅ Has usado un conector de la unidad para dar cohesión." : "💡 Consejo: Intenta unir tus ideas usando conectores como: <strong>" + state.activeUnit.teoria.conectores.map(c => c.palabra).join(", ") + "</strong>"}<br/><br/>
+      <strong>Cómo lo diría un nativo:</strong> "${conv.ejemplo_nativo}"
+    `;
+    el.btnFinishNode.classList.remove("hidden");
+  }, 350);
+}
+
+function completeCurrentNode() {
+  if (!state.completedNodes.includes(state.activeNode.id)) {
+    state.completedNodes.push(state.activeNode.id);
+    localStorage.setItem("lc_completed", JSON.stringify(state.completedNodes));
+  }
+  exitLesson();
+}
+
+function renderNotebook() {
+  if (!state.notebook.length) {
+    el.notebookEntries.innerHTML = `<p class="empty-state">Abre la 📖 Guía de cualquier unidad o empieza una lección para llenar tu cuaderno.</p>`;
+    return;
+  }
+  el.notebookEntries.innerHTML = state.notebook.map(entry => `
+    <div class="card" style="background: var(--bg);">
+      <span class="tag">${entry.idioma}</span>
+      <h3>${entry.titulo}</h3>
+      <p class="highlight-box">${entry.teoria.regla_clave}</p>
+      <p><strong>Verbo:</strong> ${entry.teoria.tabla_verbo.infinitivo} (${entry.teoria.tabla_verbo.conjugaciones.map(c => c.persona + ": " + entry.teoria.tabla_verbo.raiz + c.terminacion).join(" | ")})</p>
+      <p style="margin-top:0.4rem;"><strong>Conectores:</strong> ${entry.teoria.conectores.map(c => c.palabra).join(", ")}</p>
+    </div>
+  `).join("");
+}
+
+function renderReviews() {
+  if (!state.reviewQueue.length) {
+    el.reviewContainer.innerHTML = `<p class="empty-state">No tienes errores pendientes. ¡Buen trabajo!</p>`;
+    return;
+  }
+  el.reviewContainer.innerHTML = state.reviewQueue.map((item, idx) => `
+    <div class="card" style="background: var(--bg);">
+      <p><strong>Reto:</strong> ${item.prompt}</p>
+      <details style="margin-top:0.6rem;">
+        <summary style="cursor:pointer; color: var(--accent);">Ver solución</summary>
+        <p style="margin-top:0.4rem; color: var(--success); font-weight:700;">${item.solucion}</p>
+        <p style="font-size:0.88rem; color: var(--text-muted);">${item.explicacion}</p>
+      </details>
+      <button class="btn-outline" style="margin-top:0.6rem;" onclick="removeReview(${idx})">✓ Dominada</button>
+    </div>
+  `).join("");
+}
+
+window.removeReview = (idx) => {
+  state.reviewQueue.splice(idx, 1);
+  localStorage.setItem("lc_reviews", JSON.stringify(state.reviewQueue));
+  updateBadges();
+  renderReviews();
+};
+
+function updateBadges() {
+  el.notebookCount.textContent = state.notebook.length;
+  el.reviewCount.textContent = state.reviewQueue.length;
+}
+
+function setupEventListeners() {
+  document.addEventListener("click", hideWordTooltip);
+  el.langSelector.addEventListener("change", () => loadCourse(el.langSelector.value));
+
+  document.getElementById("btn-exit-lesson").addEventListener("click", exitLesson);
+  el.btnPlayNormal.addEventListener("click", () => {
+    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
+    speakText(getCurrentAudioText(ex), 1.0);
+  });
+  el.btnPlaySlow.addEventListener("click", () => {
+    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
+    speakText(getCurrentAudioText(ex), 0.72);
+  });
+  el.btnCantListen.addEventListener("click", () => { state.cantListenMode = true; window.speechSynthesis.cancel(); renderCurrentExercise(); });
+  el.btnCantSpeak.addEventListener("click", () => { state.cantSpeakMode = true; stopSpeechRecognition(); renderCurrentExercise(); });
+  el.btnRecord.addEventListener("click", toggleSpeechRecognition);
+  el.btnCheckAnswer.addEventListener("click", checkAnswer);
+  el.btnNextExercise.addEventListener("click", nextExercise);
+  el.btnSendChat.addEventListener("click", handleChatSubmit);
+  el.btnFinishNode.addEventListener("click", completeCurrentNode);
+
+  document.getElementById("btn-toggle-notebook-peek").addEventListener("click", () => openUnitGuide(state.activeUnit));
+  document.getElementById("btn-close-guide").addEventListener("click", () => el.guideModal.classList.add("hidden"));
+
+  document.getElementById("btn-clear-data").addEventListener("click", () => {
+    if (confirm("¿Reiniciar todo el progreso, nodos y cuaderno?")) {
+      localStorage.clear();
+      state.completedNodes = [];
+      state.notebook = [];
+      state.reviewQueue = [];
+      updateBadges();
+      renderNotebook();
+      renderReviews();
+      renderRoadmap();
+    }
+  });
+}
