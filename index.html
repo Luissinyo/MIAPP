@@ -18,109 +18,80 @@
       <select id="language-selector" aria-label="Seleccionar idioma">
         <option value="idiomas/es.json">🇪🇸 Español (Base)</option>
       </select>
-      <button id="install-btn" class="btn-outline hidden">📲 Instalar App</button>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="lesson-view">🎯 Lección Activa</button>
-    <button class="tab-btn" data-tab="notebook-view">📓 Cuaderno Vivo <span id="notebook-count" class="badge">0</span></button>
-    <button class="tab-btn" data-tab="review-view">🧠 Repaso Errores <span id="review-count" class="badge warning">0</span></button>
+  <nav class="tabs" id="main-tabs">
+    <button class="tab-btn active" data-tab="path-view">🗺️ Ruta</button>
+    <button class="tab-btn" data-tab="notebook-view">📓 Cuaderno <span id="notebook-count" class="badge">0</span></button>
+    <button class="tab-btn" data-tab="review-view">🧠 Repaso <span id="review-count" class="badge warning">0</span></button>
   </nav>
 
   <main class="container">
-    <!-- PESTAÑA 1: LECCIÓN ACTIVA -->
-    <section id="lesson-view" class="tab-content active">
-      <div class="lesson-header">
-        <div>
-          <span id="unit-tag" class="tag">Unidad 1</span>
-          <h2 id="unit-title">Cargando unidad...</h2>
+    <!-- PESTAÑA 1: RUTA VISUAL TIPO DUOLINGO -->
+    <section id="path-view" class="tab-content active">
+      <div id="roadmap-container"></div>
+    </section>
+
+    <!-- VISTA DE LECCIÓN ACTIVA (SE ABRE AL PULSAR UN NODO) -->
+    <section id="active-lesson-view" class="hidden">
+      <div class="lesson-topbar">
+        <button id="btn-exit-lesson" class="btn-close-lesson" title="Volver a la ruta">✕</button>
+        <div class="progress-track">
+          <div id="lesson-progress-fill" class="progress-fill"></div>
         </div>
-        <div class="step-indicator" id="step-indicator">Paso 1 / 4</div>
+        <span id="lesson-step-label" class="step-label">1/3</span>
       </div>
 
-      <!-- FASE 1: PLANO TEÓRICO -->
-      <div id="phase-theory" class="card">
-        <h3>📐 Plano Estructural (Antes de practicar)</h3>
-        <p id="theory-rule" class="highlight-box"></p>
-
-        <h4>Conjugación del Verbo Clave: <span id="verb-infinitive" class="accent"></span></h4>
-        <div class="table-wrapper">
-          <table class="conj-table">
-            <thead>
-              <tr>
-                <th>Persona</th>
-                <th>Forma (Raíz + Terminación)</th>
-                <th>Ejemplo real</th>
-              </tr>
-            </thead>
-            <tbody id="verb-table-body"></tbody>
-          </table>
-        </div>
-
-        <h4>🔗 Pegamento Discursivo (Conectores)</h4>
-        <div id="connectors-list" class="connectors-grid"></div>
-
-        <div class="actions-right">
-          <button id="btn-start-practice" class="btn-primary">Guardar en Cuaderno y Empezar Práctica →</button>
-        </div>
-      </div>
-
-<!-- FASE 2: EJERCICIOS MULTISENSORIALES -->
+      <!-- FASE: EJERCICIOS MULTISENSORIALES -->
       <div id="phase-exercise" class="card hidden">
         <div class="exercise-meta">
           <span id="exercise-type-badge" class="tag secondary">Dictado</span>
-          <span id="exercise-progress">Ejercicio 1 de 3</span>
         </div>
 
         <p id="exercise-prompt" class="prompt-text"></p>
 
-        <!-- Controles de Audio (Para Dictado y Pronunciación) -->
         <div id="audio-controls" class="audio-bar hidden">
           <button id="btn-play-normal" class="btn-secondary">🔊 Escuchar (1.0x)</button>
           <button id="btn-play-slow" class="btn-secondary">🐢 Lento (0.75x)</button>
-          <button id="btn-cant-listen" class="btn-outline">🔇 No puedo escuchar ahora</button>
+          <button id="btn-cant-listen" class="btn-outline">🔇 No puedo escuchar</button>
         </div>
 
-        <!-- Molde Estructural (Para Construcción Guiada) -->
         <div id="mold-box" class="mold-container hidden"></div>
 
-        <!-- Input de Texto -->
         <div id="text-input-area">
           <textarea id="user-answer" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
         </div>
 
-        <!-- Input de Voz con gestión de estado y alternativa -->
         <div id="speech-input-area" class="speech-box hidden">
           <button id="btn-record" class="btn-mic">🎤 Pulsar y Hablar</button>
           <p id="speech-transcript" class="transcript-preview">Pulsa el micrófono y repite la frase en voz alta...</p>
           <div style="margin-top: 0.75rem;">
-            <button id="btn-cant-speak" class="btn-outline">🙊 No puedo hablar ahora (Cambiar a escritura)</button>
+            <button id="btn-cant-speak" class="btn-outline">🙊 No puedo hablar ahora</button>
           </div>
         </div>
 
         <div class="actions-bar">
-          <button id="btn-toggle-notebook-peek" class="btn-outline">📓 Consultar Cuaderno</button>
-          <button id="btn-check-answer" class="btn-primary">Comprobar Respuesta</button>
+          <button id="btn-toggle-notebook-peek" class="btn-outline">📓 Chuleta</button>
+          <button id="btn-check-answer" class="btn-primary">Comprobar</button>
         </div>
 
-        <!-- DIAGNÓSTICO DE ERRORES INTELIGENTE -->
         <div id="feedback-panel" class="feedback-panel hidden">
           <h4 id="feedback-title"></h4>
           <div id="diff-output" class="diff-box"></div>
           <p id="feedback-explanation" class="explanation-text"></p>
           <div id="native-box" class="native-box hidden">
-            <strong>💡 Cómo lo diría un nativo en la calle:</strong>
+            <strong>💡 Cómo lo diría un nativo:</strong>
             <p id="native-text"></p>
           </div>
-          <button id="btn-next-exercise" class="btn-primary">Siguiente →</button>
+          <button id="btn-next-exercise" class="btn-primary" style="margin-top:1rem; width:100%;">Continuar →</button>
         </div>
       </div>
 
-      <!-- FASE 4: MINI CONVERSACIÓN -->
+      <!-- FASE: CONVERSACIÓN -->
       <div id="phase-conversation" class="card hidden">
         <h3>💬 Simulación de Conversación Real</h3>
-        <p class="subtitle">Responde usando la estructura o conectores aprendidos. Sin guiones cerrados.</p>
+        <p class="subtitle">Responde usando la estructura o conectores de la unidad.</p>
         <div id="chat-history" class="chat-box"></div>
         <div class="chat-input-row">
           <input type="text" id="chat-user-input" placeholder="Escribe tu respuesta natural..." />
@@ -128,7 +99,7 @@
         </div>
         <div id="chat-feedback" class="native-box hidden"></div>
         <div class="actions-right">
-          <button id="btn-finish-unit" class="btn-primary hidden">Completar Unidad ✓</button>
+          <button id="btn-finish-node" class="btn-primary hidden" style="width:100%;">Completar Lección ✓</button>
         </div>
       </div>
     </section>
@@ -140,10 +111,8 @@
           <h2>📓 Tu Cuaderno Vivo</h2>
           <button id="btn-clear-data" class="btn-danger-small">Reiniciar Progreso</button>
         </div>
-        <p class="subtitle">Aquí se almacenan automáticamente las reglas, tablas de verbos y conectores que desbloqueas.</p>
-        <div id="notebook-entries" class="notebook-list">
-          <p class="empty-state">Aún no has guardado ninguna unidad. Completa el plano teórico de la Lección Activa.</p>
-        </div>
+        <p class="subtitle">Reglas, conjugaciones y conectores guardados de las unidades.</p>
+        <div id="notebook-entries" class="notebook-list"></div>
       </div>
     </section>
 
@@ -151,22 +120,20 @@
     <section id="review-view" class="tab-content">
       <div class="card">
         <h2>🧠 Gimnasio de Repaso Activo</h2>
-        <p class="subtitle">Frases donde cometiste algún error. Traduce o construye la frase desde cero antes de ver la solución.</p>
-        <div id="review-container">
-          <p class="empty-state">No tienes errores pendientes de repaso. ¡Buen trabajo!</p>
-        </div>
+        <p class="subtitle">Frases donde cometiste algún error. Intenta recordarlas antes de abrir la solución.</p>
+        <div id="review-container"></div>
       </div>
     </section>
   </main>
 
-  <!-- MODAL RÁPIDO PARA CONSULTAR CUADERNO EN MITAD DE UN EJERCICIO -->
-  <div id="peek-modal" class="modal hidden">
+  <!-- MODAL DE PLANO TEÓRICO / GUÍA DE UNIDAD -->
+  <div id="guide-modal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>📓 Chuleta Rápida del Cuaderno</h3>
-        <button id="btn-close-peek" class="btn-close">✕</button>
+        <h3 id="guide-modal-title">📐 Plano Estructural</h3>
+        <button id="btn-close-guide" class="btn-close">✕</button>
       </div>
-      <div id="peek-body"></div>
+      <div id="guide-modal-body"></div>
     </div>
   </div>
 
