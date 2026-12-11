@@ -1,0 +1,140 @@
+{
+  "idioma_base": "es-ES",
+  "idioma_codigo": "en-GB",
+  "idioma_nombre": "Inglés",
+  "secciones": [
+    {
+      "id": "en-sec-1",
+      "titulo": "Sección 1: Estructuras Base y Cohesión",
+      "unidades": [
+        {
+          "id": "en-u1",
+          "titulo": "Unidad 1: Presente Simple y Contraste",
+          "descripcion": "Domina el orden sujeto-verbo y une ideas opuestas con 'although' y 'however'.",
+          "color": "#3b82f6",
+          "teoria": {
+            "regla_clave": "En inglés el sujeto NUNCA se omite (siempre debes poner I, you, he, it...). Además, el verbo no cambia salvo en 3ª persona del singular (he/she/it), donde añade -s.",
+            "tabla_verbo": {
+              "infinitivo": "to work (trabajar)",
+              "raiz": "work",
+              "conjugaciones": [
+                { "persona": "I / You", "terminacion": " (sin cambio)", "ejemplo": "I work every morning." },
+                { "persona": "He / She / It", "terminacion": "s", "ejemplo": "She works from home." },
+                { "persona": "We / They", "terminacion": " (sin cambio)", "ejemplo": "They work together." }
+              ]
+            },
+            "conectores": [
+              { "palabra": "although", "funcion": "Contraste (aunque)", "uso": "Although I am tired, I study." },
+              { "palabra": "so", "funcion": "Consecuencia (así que)", "uso": "It is late, so I am going home." },
+              { "palabra": "because", "funcion": "Causa (porque)", "uso": "I stay inside because it is cold." }
+            ]
+          },
+          "nodos": [
+            {
+              "id": "en-u1-n1",
+              "titulo": "Lectura y Glosario",
+              "icono": "📖",
+              "tipo": "ejercicios",
+              "ejercicios": [
+                {
+                  "tipo": "traduccion_lectura",
+                  "frase_objetivo": "Although it is raining, she walks to work every day.",
+                  "glosario": {
+                    "although": "aunque (conjunción)",
+                    "it": "(sujeto neutro obligatorio para el clima)",
+                    "is": "está (verbo 'to be')",
+                    "raining": "lloviendo (rain + -ing)",
+                    "she": "ella",
+                    "walks": "camina (3ª persona: walk + -s)",
+                    "to": "a / hacia",
+                    "work": "el trabajo",
+                    "every": "cada / todos los",
+                    "day": "día / días"
+                  },
+                  "solucion": "Aunque está lloviendo, ella camina al trabajo cada día.",
+                  "explicacion_error": "Fíjate en 'it is raining' (en inglés el clima siempre lleva sujeto 'it') y en la '-s' de 'she walks'.",
+                  "version_nativa": "Even though it's pouring, she walks to work every single day."
+                },
+                {
+                  "tipo": "dictado",
+                  "audio_texto": "I am busy today, so we can talk tomorrow.",
+                  "glosario": {
+                    "i": "yo",
+                    "am": "estoy (verbo 'to be')",
+                    "busy": "ocupado/a",
+                    "today": "hoy",
+                    "so": "así que / por lo tanto",
+                    "we": "nosotros",
+                    "can": "podemos (verbo modal)",
+                    "talk": "hablar",
+                    "tomorrow": "mañana"
+                  },
+                  "solucion": "I am busy today, so we can talk tomorrow.",
+                  "explicacion_error": "Recuerda que 'I' siempre va en mayúscula en inglés y 'so' conecta la causa con la consecuencia.",
+                  "version_nativa": "I'm swamped today, so let's catch up tomorrow."
+                }
+              ]
+            },
+            {
+              "id": "en-u1-n2",
+              "titulo": "Voz y Producción",
+              "icono": "🎙️",
+              "tipo": "ejercicios",
+              "ejercicios": [
+                {
+                  "tipo": "pronunciacion",
+                  "audio_texto": "He works late because he has a project.",
+                  "glosario": {
+                    "he": "él",
+                    "works": "trabaja (3ª persona con -s)",
+                    "late": "tarde",
+                    "because": "porque",
+                    "has": "tiene (forma irregular de 'have' para he/she/it)",
+                    "a": "un / una",
+                    "project": "proyecto"
+                  },
+                  "solucion": "He works late because he has a project.",
+                  "explicacion_error": "Pronuncia bien la '-s' final de 'works' y 'has'.",
+                  "version_nativa": "He's working late since he's got a project to finish."
+                },
+                {
+                  "tipo": "molde",
+                  "prompt": "Traduce al inglés usando el conector 'although' (aunque): 'Aunque estoy cansado, trabajo hoy.'",
+                  "molde": "[Conector: Aunque] + [Sujeto + verbo estar] + tired, [Sujeto + verbo trabajar] + today.",
+                  "solucion": "Although I am tired, I work today.",
+                  "explicacion_error": "No olvides incluir el sujeto 'I' en ambas partes de la frase ('Although I am..., I work...').",
+                  "version_nativa": "Even though I'm exhausted, I'm working today."
+                }
+              ]
+            },
+            {
+              "id": "en-u1-n3",
+              "titulo": "Charla Práctica",
+              "icono": "💬",
+              "tipo": "conversacion",
+              "conversacion": {
+                "contexto_es": "Un compañero te pregunta en inglés si tienes tiempo libre hoy. Respóndele en inglés usando 'because' o 'so'.",
+                "pregunta_inicial": "Hey! Do you have time to grab a coffee this afternoon?",
+                "glosario": {
+                  "hey": "¡hola! / ¡ey!",
+                  "do": "(auxiliar de pregunta en presente)",
+                  "you": "tú",
+                  "have": "tienes",
+                  "time": "tiempo",
+                  "to": "para",
+                  "grab": "tomar / pillar (coloquial)",
+                  "a": "un",
+                  "coffee": "café",
+                  "this": "esta",
+                  "afternoon": "tarde"
+                },
+                "respuesta_bot": "Got it! Thanks for letting me know.",
+                "ejemplo_nativo": "I am a bit busy today because I have to study, so maybe tomorrow!"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

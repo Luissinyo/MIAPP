@@ -28,6 +28,7 @@ const el = {
   phaseConversation: document.getElementById("phase-conversation"),
   exerciseTypeBadge: document.getElementById("exercise-type-badge"),
   exercisePrompt: document.getElementById("exercise-prompt"),
+  targetSentenceBox: document.getElementById("target-sentence-box"),
   audioControls: document.getElementById("audio-controls"),
   btnPlayNormal: document.getElementById("btn-play-normal"),
   btnPlaySlow: document.getElementById("btn-play-slow"),
@@ -47,6 +48,7 @@ const el = {
   nativeBox: document.getElementById("native-box"),
   nativeText: document.getElementById("native-text"),
   btnNextExercise: document.getElementById("btn-next-exercise"),
+  chatContextEs: document.getElementById("chat-context-es"),
   chatHistory: document.getElementById("chat-history"),
   chatUserInput: document.getElementById("chat-user-input"),
   btnSendChat: document.getElementById("btn-send-chat"),
@@ -54,6 +56,7 @@ const el = {
   btnFinishNode: document.getElementById("btn-finish-node"),
   notebookEntries: document.getElementById("notebook-entries"),
   reviewContainer: document.getElementById("review-container"),
+  wordTooltip: document.getElementById("word-tooltip"),
   guideModal: document.getElementById("guide-modal"),
   guideModalTitle: document.getElementById("guide-modal-title"),
   guideModalBody: document.getElementById("guide-modal-body")
@@ -72,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function setupTabs() {
   el.tabs.forEach(btn => {
     btn.addEventListener("click", () => {
+      hideWordTooltip();
       el.tabs.forEach(b => b.classList.remove("active"));
       el.tabContents.forEach(c => c.classList.remove("active"));
       btn.classList.add("active");
@@ -81,12 +85,77 @@ function setupTabs() {
 }
 
 async function loadCourse(path) {
-  const res = await fetch(path);
-  state.course = await res.json();
-  renderRoadmap();
+  try {
+    const res = await fetch(path);
+    state.course = await res.json();
+    renderRoadmap();
+  } catch (e) {
+    el.roadmapContainer.innerHTML = `<p class="empty-state">No se pudo cargar el paquete de idioma (${path}).</p>`;
+  }
 }
 
-// === RENDERIZADO DE LA RUTA TIPO DUOLINGO ===
+// === RENDERIZADO INTERACTIVO PALABRA POR PALABRA ===
+function renderInteractiveSentence(container, sentence, glosario = {}) {
+  container.innerHTML = "";
+  const parts = sentence.split(/(\s+)/);
+
+  parts.forEach(part => {
+    if (/^\s+$/.test(part)) {
+      container.appendChild(document.createTextNode(part));
+      return;
+    }
+
+    const match = part.match(/^([¿?¡!"'«»().,;:]*)(.*?)([¿?¡!"'«»().,;:]*)$/);
+    const leadPunct = match ? match[1] : "";
+    const coreWord = match ? match[2] : part;
+    const trailPunct = match ? match[3] : "";
+
+    if (leadPunct) container.appendChild(document.createTextNode(leadPunct));
+
+    if (coreWord) {
+      const span = document.createElement("span");
+      span.className = "word-token";
+      span.textContent = coreWord;
+
+      const lookupKey = coreWord.toLowerCase();
+      const translation = glosario[lookupKey] || "Pulsa para escuchar pronunciación";
+
+      span.addEventListener("click", (e) => {
+        e.stopPropagation();
+        showWordTooltip(span, translation, coreWord);
+      });
+
+      container.appendChild(span);
+    }
+
+    if (trailPunct) container.appendChild(document.createTextNode(trailPunct));
+  });
+}
+
+function showWordTooltip(targetEl, translation, rawWord) {
+  document.querySelectorAll(".word-token.active-word").forEach(el => el.classList.remove("active-word"));
+  targetEl.classList.add("active-word");
+
+  el.wordTooltip.textContent = translation;
+  el.wordTooltip.classList.remove("hidden");
+
+  const rect = targetEl.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const clampedX = Math.max(135, Math.min(centerX, window.innerWidth - 135));
+
+  el.wordTooltip.style.left = `${clampedX}px`;
+  el.wordTooltip.style.top = `${rect.top - 10}px`;
+
+  // Pronuncia la palabra suelta en el idioma objetivo
+  speakText(rawWord, 0.92);
+}
+
+function hideWordTooltip() {
+  el.wordTooltip.classList.add("hidden");
+  document.querySelectorAll(".word-token.active-word").forEach(el => el.classList.remove("active-word"));
+}
+
+// === RENDERIZADO DE LA RUTA ===
 function renderRoadmap() {
   el.roadmapContainer.innerHTML = "";
   let foundFirstIncomplete = false;
@@ -145,7 +214,6 @@ function renderRoadmap() {
   });
 }
 
-// === ABRIR GUÍA / PLANO TEÓRICO DE LA UNIDAD ===
 function openUnitGuide(unit) {
   saveUnitToNotebook(unit);
   el.guideModalTitle.textContent = `📐 ${unit.titulo}`;
@@ -185,7 +253,6 @@ function saveUnitToNotebook(unit) {
   }
 }
 
-// === INICIAR UN NODO ===
 function startNode(unit, node) {
   saveUnitToNotebook(unit);
   state.activeUnit = unit;
@@ -207,6 +274,7 @@ function startNode(unit, node) {
 }
 
 function exitLesson() {
+  hideWordTooltip();
   stopSpeechRecognition();
   window.speechSynthesis.cancel();
   el.activeLessonView.classList.add("hidden");
@@ -222,6 +290,7 @@ function updateProgressBar(current, total) {
 }
 
 function renderCurrentExercise() {
+  hideWordTooltip();
   stopSpeechRecognition();
   const list = state.activeNode.ejercicios;
   const ex = list[state.currentExerciseIndex];
@@ -233,44 +302,69 @@ function renderCurrentExercise() {
   state.spokenText = "";
   el.speechTranscript.textContent = "Pulsa el micrófono y repite la frase en voz alta...";
 
+  el.targetSentenceBox.classList.add("hidden");
   el.audioControls.classList.add("hidden");
   el.moldBox.classList.add("hidden");
   el.textInputArea.classList.add("hidden");
   el.speechInputArea.classList.add("hidden");
 
-  if (ex.tipo === "dictado") {
+  // 1. TRADUCCIÓN DESDE IDIOMA OBJETIVO (Con glosario táctil palabra por palabra)
+  if (ex.tipo === "traduccion_lectura") {
+    el.exerciseTypeBadge.textContent = "📖 Comprensión y Traducción";
+    el.exercisePrompt.textContent = "Traduce esta frase al español (pulsa cualquier palabra subrayada si no la recuerdas):";
+    el.targetSentenceBox.classList.remove("hidden");
+    renderInteractiveSentence(el.targetSentenceBox, ex.frase_objetivo, ex.glosario);
+    el.audioControls.classList.remove("hidden");
+    el.textInputArea.classList.remove("hidden");
+    el.userAnswer.placeholder = "Escribe la traducción en español...";
+    speakText(ex.frase_objetivo, 1.0);
+  }
+  // 2. DICTADO AUDITIVO
+  else if (ex.tipo === "dictado") {
     if (state.cantListenMode) {
       el.exerciseTypeBadge.textContent = "🔇 Modo Silencio";
-      el.exercisePrompt.textContent = "Audio desactivado. Completa la frase:";
-      el.moldBox.textContent = `Pista: ${ex.solucion.replace(/[aeiouáéíóú]/gi, "_")}`;
+      el.exercisePrompt.textContent = `Audio desactivado. Completa la frase en ${state.course.idioma_nombre}:`;
+      el.moldBox.textContent = `Pista: ${ex.solucion.replace(/[a-záéíóú]/gi, "_")}`;
       el.moldBox.classList.remove("hidden");
       el.textInputArea.classList.remove("hidden");
     } else {
       el.exerciseTypeBadge.textContent = "🎧 Dictado Auditivo";
-      el.exercisePrompt.textContent = "Escucha atentamente y escribe lo que oyes:";
+      el.exercisePrompt.textContent = `Escucha atentamente y escribe exactamente lo que oyes en ${state.course.idioma_nombre}:`;
       el.audioControls.classList.remove("hidden");
       el.textInputArea.classList.remove("hidden");
+      el.userAnswer.placeholder = `Escribe en ${state.course.idioma_nombre}...`;
       speakText(ex.audio_texto, 1.0);
     }
-  } else if (ex.tipo === "pronunciacion") {
+  }
+  // 3. PRONUNCIACIÓN (También con palabras pulsables para consultar significado)
+  else if (ex.tipo === "pronunciacion") {
+    el.targetSentenceBox.classList.remove("hidden");
+    renderInteractiveSentence(el.targetSentenceBox, ex.audio_texto, ex.glosario);
+    if (!state.cantListenMode) el.audioControls.classList.remove("hidden");
+
     if (state.cantSpeakMode) {
       el.exerciseTypeBadge.textContent = "🙊 Modo Sin Voz";
-      el.exercisePrompt.textContent = `Escribe esta frase de memoria: "${ex.audio_texto}"`;
-      if (!state.cantListenMode) el.audioControls.classList.remove("hidden");
+      el.exercisePrompt.textContent = `Micrófono desactivado. Copia de memoria la frase en ${state.course.idioma_nombre}:`;
       el.textInputArea.classList.remove("hidden");
     } else {
       el.exerciseTypeBadge.textContent = "🎙️ Pronunciación Activa";
-      el.exercisePrompt.textContent = `Repite en voz alta: "${ex.audio_texto}"`;
-      if (!state.cantListenMode) el.audioControls.classList.remove("hidden");
+      el.exercisePrompt.textContent = "Lee y repite en voz alta (pulsa una palabra si dudas su significado):";
       el.speechInputArea.classList.remove("hidden");
     }
-  } else if (ex.tipo === "molde") {
+  }
+  // 4. CONSTRUCCIÓN POR MOLDE (Desde español -> sin pistas táctiles)
+  else if (ex.tipo === "molde") {
     el.exerciseTypeBadge.textContent = "🧩 Construcción por Molde";
     el.exercisePrompt.textContent = ex.prompt;
-    el.moldBox.textContent = `Molde: ${ex.molde}`;
+    el.moldBox.textContent = `Estructura: ${ex.molde}`;
     el.moldBox.classList.remove("hidden");
     el.textInputArea.classList.remove("hidden");
+    el.userAnswer.placeholder = `Construye la frase en ${state.course.idioma_nombre}...`;
   }
+}
+
+function getCurrentAudioText(ex) {
+  return ex.audio_texto || ex.frase_objetivo || ex.solucion;
 }
 
 function speakText(text, rate = 1.0) {
@@ -332,10 +426,11 @@ function stopSpeechRecognition() {
 }
 
 function normalize(str) {
-  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.,;:]/g, "").trim();
+  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.,;:']/g, "").trim();
 }
 
 function checkAnswer() {
+  hideWordTooltip();
   stopSpeechRecognition();
   const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
   const isVoice = ex.tipo === "pronunciacion" && !state.cantSpeakMode;
@@ -351,7 +446,7 @@ function checkAnswer() {
     el.feedbackPanel.classList.add("correct");
     el.feedbackTitle.textContent = "✅ ¡Exacto!";
     el.diffOutput.innerHTML = `<span class="word-ok">${ex.solucion}</span>`;
-    el.feedbackExplanation.textContent = ex.explicacion_error || "Correcto.";
+    el.feedbackExplanation.textContent = ex.explicacion_error || "Respuesta correcta.";
   } else {
     el.feedbackPanel.classList.add("incorrect");
     el.feedbackTitle.textContent = "❌ Revisa el diagnóstico:";
@@ -372,12 +467,16 @@ function generateWordDiff(userStr, solStr) {
   const uw = userStr.trim().split(/\s+/);
   const sw = solStr.trim().split(/\s+/);
   const html = uw.map((w, i) => `<span class="${sw[i] && normalize(w) === normalize(sw[i]) ? "word-ok" : "word-err"}">${w}</span>`).join(" ");
-  return `<div><strong>Tú:</strong> ${html}</div><div style="margin-top:4px;"><strong>Correcto:</strong> <span class="word-ok">${solStr}</span></div>`;
+  return `<div><strong>Tu respuesta:</strong> ${html}</div><div style="margin-top:4px;"><strong>Solución esperada:</strong> <span class="word-ok">${solStr}</span></div>`;
 }
 
 function addToReviewQueue(ex) {
   if (!state.reviewQueue.some(item => item.solucion === ex.solucion)) {
-    state.reviewQueue.push({ prompt: ex.prompt || "Construye esta frase:", solucion: ex.solucion, explicacion: ex.explicacion_error || "" });
+    state.reviewQueue.push({
+      prompt: ex.prompt || ex.frase_objetivo || "Construye esta frase:",
+      solucion: ex.solucion,
+      explicacion: ex.explicacion_error || ""
+    });
     localStorage.setItem("lc_reviews", JSON.stringify(state.reviewQueue));
     updateBadges();
     renderReviews();
@@ -400,7 +499,14 @@ function startConversationPhase() {
   el.btnFinishNode.classList.add("hidden");
 
   const conv = state.activeNode.conversacion;
-  el.chatHistory.innerHTML = `<div class="chat-msg bot">${conv.pregunta_inicial}</div>`;
+  el.chatContextEs.textContent = conv.contexto_es || "Responde usando las estructuras de la unidad.";
+
+  el.chatHistory.innerHTML = "";
+  const botBubble = document.createElement("div");
+  botBubble.className = "chat-msg bot";
+  renderInteractiveSentence(botBubble, conv.pregunta_inicial, conv.glosario || {});
+  el.chatHistory.appendChild(botBubble);
+
   speakText(conv.pregunta_inicial, 1.0);
 }
 
@@ -417,8 +523,8 @@ function handleChatSubmit() {
     el.chatHistory.innerHTML += `<div class="chat-msg bot">${conv.respuesta_bot}</div>`;
     el.chatFeedback.classList.remove("hidden");
     el.chatFeedback.innerHTML = `
-      ${usedConnector ? "✅ Has usado un conector de la unidad." : "💡 Intenta incluir conectores como: " + state.activeUnit.teoria.conectores.map(c => c.palabra).join(", ")}<br/><br/>
-      <strong>Ejemplo nativo:</strong> "${conv.ejemplo_nativo}"
+      ${usedConnector ? "✅ Has usado un conector de la unidad para dar cohesión." : "💡 Consejo: Intenta unir tus ideas usando conectores como: <strong>" + state.activeUnit.teoria.conectores.map(c => c.palabra).join(", ") + "</strong>"}<br/><br/>
+      <strong>Cómo lo diría un nativo:</strong> "${conv.ejemplo_nativo}"
     `;
     el.btnFinishNode.classList.remove("hidden");
   }, 350);
@@ -479,9 +585,18 @@ function updateBadges() {
 }
 
 function setupEventListeners() {
+  document.addEventListener("click", hideWordTooltip);
+  el.langSelector.addEventListener("change", () => loadCourse(el.langSelector.value));
+
   document.getElementById("btn-exit-lesson").addEventListener("click", exitLesson);
-  el.btnPlayNormal.addEventListener("click", () => speakText(state.activeNode.ejercicios[state.currentExerciseIndex].audio_texto, 1.0));
-  el.btnPlaySlow.addEventListener("click", () => speakText(state.activeNode.ejercicios[state.currentExerciseIndex].audio_texto, 0.72));
+  el.btnPlayNormal.addEventListener("click", () => {
+    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
+    speakText(getCurrentAudioText(ex), 1.0);
+  });
+  el.btnPlaySlow.addEventListener("click", () => {
+    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
+    speakText(getCurrentAudioText(ex), 0.72);
+  });
   el.btnCantListen.addEventListener("click", () => { state.cantListenMode = true; window.speechSynthesis.cancel(); renderCurrentExercise(); });
   el.btnCantSpeak.addEventListener("click", () => { state.cantSpeakMode = true; stopSpeechRecognition(); renderCurrentExercise(); });
   el.btnRecord.addEventListener("click", toggleSpeechRecognition);
