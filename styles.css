@@ -225,3 +225,33 @@ textarea, input[type="text"] { width: 100%; background: var(--bg); border: 1px s
   border-style: solid;
   border-color: var(--accent) transparent transparent transparent;
 }
+
+/* === DIAGNÓSTICO DINÁMICO DE ERRORES === */
+.diag-list {
+  list-style: none;
+  margin: 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.diag-list li {
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.diag-list code {
+  background: var(--surface);
+  color: var(--accent);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+.rule-ref {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--surface-light);
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}

@@ -94,7 +94,7 @@ async function loadCourse(path) {
   }
 }
 
-// === RENDERIZADO INTERACTIVO PALABRA POR PALABRA ===
+// === GLOSARIO INTERACTIVO PALABRA POR PALABRA ===
 function renderInteractiveSentence(container, sentence, glosario = {}) {
   container.innerHTML = "";
   const parts = sentence.split(/(\s+)/);
@@ -146,7 +146,6 @@ function showWordTooltip(targetEl, translation, rawWord) {
   el.wordTooltip.style.left = `${clampedX}px`;
   el.wordTooltip.style.top = `${rect.top - 10}px`;
 
-  // Pronuncia la palabra suelta en el idioma objetivo
   speakText(rawWord, 0.92);
 }
 
@@ -155,7 +154,7 @@ function hideWordTooltip() {
   document.querySelectorAll(".word-token.active-word").forEach(el => el.classList.remove("active-word"));
 }
 
-// === RENDERIZADO DE LA RUTA ===
+// === RUTA VISUAL ===
 function renderRoadmap() {
   el.roadmapContainer.innerHTML = "";
   let foundFirstIncomplete = false;
@@ -308,7 +307,6 @@ function renderCurrentExercise() {
   el.textInputArea.classList.add("hidden");
   el.speechInputArea.classList.add("hidden");
 
-  // 1. TRADUCCIÓN DESDE IDIOMA OBJETIVO (Con glosario táctil palabra por palabra)
   if (ex.tipo === "traduccion_lectura") {
     el.exerciseTypeBadge.textContent = "📖 Comprensión y Traducción";
     el.exercisePrompt.textContent = "Traduce esta frase al español (pulsa cualquier palabra subrayada si no la recuerdas):";
@@ -318,9 +316,7 @@ function renderCurrentExercise() {
     el.textInputArea.classList.remove("hidden");
     el.userAnswer.placeholder = "Escribe la traducción en español...";
     speakText(ex.frase_objetivo, 1.0);
-  }
-  // 2. DICTADO AUDITIVO
-  else if (ex.tipo === "dictado") {
+  } else if (ex.tipo === "dictado") {
     if (state.cantListenMode) {
       el.exerciseTypeBadge.textContent = "🔇 Modo Silencio";
       el.exercisePrompt.textContent = `Audio desactivado. Completa la frase en ${state.course.idioma_nombre}:`;
@@ -335,9 +331,7 @@ function renderCurrentExercise() {
       el.userAnswer.placeholder = `Escribe en ${state.course.idioma_nombre}...`;
       speakText(ex.audio_texto, 1.0);
     }
-  }
-  // 3. PRONUNCIACIÓN (También con palabras pulsables para consultar significado)
-  else if (ex.tipo === "pronunciacion") {
+  } else if (ex.tipo === "pronunciacion") {
     el.targetSentenceBox.classList.remove("hidden");
     renderInteractiveSentence(el.targetSentenceBox, ex.audio_texto, ex.glosario);
     if (!state.cantListenMode) el.audioControls.classList.remove("hidden");
@@ -351,9 +345,7 @@ function renderCurrentExercise() {
       el.exercisePrompt.textContent = "Lee y repite en voz alta (pulsa una palabra si dudas su significado):";
       el.speechInputArea.classList.remove("hidden");
     }
-  }
-  // 4. CONSTRUCCIÓN POR MOLDE (Desde español -> sin pistas táctiles)
-  else if (ex.tipo === "molde") {
+  } else if (ex.tipo === "molde") {
     el.exerciseTypeBadge.textContent = "🧩 Construcción por Molde";
     el.exercisePrompt.textContent = ex.prompt;
     el.moldBox.textContent = `Estructura: ${ex.molde}`;
@@ -425,199 +417,100 @@ function stopSpeechRecognition() {
   el.btnRecord.textContent = "🎤 Pulsar y Hablar";
 }
 
+// === NORMALIZACIÓN CON SOPORTE DE CONTRACCIONES ===
 function normalize(str) {
-  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¿?¡!.,;:']/g, "").trim();
-}
+  let s = str
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
-function checkAnswer() {
-  hideWordTooltip();
-  stopSpeechRecognition();
-  const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
-  const isVoice = ex.tipo === "pronunciacion" && !state.cantSpeakMode;
-  const rawInput = isVoice ? state.spokenText : el.userAnswer.value;
+  const contractions = {
+    "i'm": "i am",
+    "you're": "you are",
+    "he's": "he is",
+    "she's": "she is",
+    "it's": "it is",
+    "we're": "we are",
+    "they're": "they are",
+    "don't": "do not",
+    "doesn't": "does not",
+    "didn't": "did not",
+    "can't": "cannot",
+    "won't": "will not",
+    "isn't": "is not",
+    "aren't": "are not"
+  };
 
-  if (!rawInput.trim()) return alert("Responde antes de comprobar.");
-
-  const isCorrect = normalize(rawInput) === normalize(ex.solucion);
-  el.btnCheckAnswer.classList.add("hidden");
-  el.feedbackPanel.classList.remove("hidden", "correct", "incorrect");
-
-  if (isCorrect) {
-    el.feedbackPanel.classList.add("correct");
-    el.feedbackTitle.textContent = "✅ ¡Exacto!";
-    el.diffOutput.innerHTML = `<span class="word-ok">${ex.solucion}</span>`;
-    el.feedbackExplanation.textContent = ex.explicacion_error || "Respuesta correcta.";
-  } else {
-    el.feedbackPanel.classList.add("incorrect");
-    el.feedbackTitle.textContent = "❌ Revisa el diagnóstico:";
-    el.diffOutput.innerHTML = generateWordDiff(rawInput, ex.solucion);
-    el.feedbackExplanation.textContent = ex.explicacion_error || "";
-    addToReviewQueue(ex);
-  }
-
-  if (ex.version_nativa) {
-    el.nativeBox.classList.remove("hidden");
-    el.nativeText.textContent = ex.version_nativa;
-  } else {
-    el.nativeBox.classList.add("hidden");
-  }
-}
-
-function generateWordDiff(userStr, solStr) {
-  const uw = userStr.trim().split(/\s+/);
-  const sw = solStr.trim().split(/\s+/);
-  const html = uw.map((w, i) => `<span class="${sw[i] && normalize(w) === normalize(sw[i]) ? "word-ok" : "word-err"}">${w}</span>`).join(" ");
-  return `<div><strong>Tu respuesta:</strong> ${html}</div><div style="margin-top:4px;"><strong>Solución esperada:</strong> <span class="word-ok">${solStr}</span></div>`;
-}
-
-function addToReviewQueue(ex) {
-  if (!state.reviewQueue.some(item => item.solucion === ex.solucion)) {
-    state.reviewQueue.push({
-      prompt: ex.prompt || ex.frase_objetivo || "Construye esta frase:",
-      solucion: ex.solucion,
-      explicacion: ex.explicacion_error || ""
-    });
-    localStorage.setItem("lc_reviews", JSON.stringify(state.reviewQueue));
-    updateBadges();
-    renderReviews();
-  }
-}
-
-function nextExercise() {
-  if (state.currentExerciseIndex + 1 < state.activeNode.ejercicios.length) {
-    state.currentExerciseIndex++;
-    renderCurrentExercise();
-  } else {
-    completeCurrentNode();
-  }
-}
-
-function startConversationPhase() {
-  el.phaseExercise.classList.add("hidden");
-  el.phaseConversation.classList.remove("hidden");
-  el.chatFeedback.classList.add("hidden");
-  el.btnFinishNode.classList.add("hidden");
-
-  const conv = state.activeNode.conversacion;
-  el.chatContextEs.textContent = conv.contexto_es || "Responde usando las estructuras de la unidad.";
-
-  el.chatHistory.innerHTML = "";
-  const botBubble = document.createElement("div");
-  botBubble.className = "chat-msg bot";
-  renderInteractiveSentence(botBubble, conv.pregunta_inicial, conv.glosario || {});
-  el.chatHistory.appendChild(botBubble);
-
-  speakText(conv.pregunta_inicial, 1.0);
-}
-
-function handleChatSubmit() {
-  const msg = el.chatUserInput.value.trim();
-  if (!msg) return;
-  el.chatHistory.innerHTML += `<div class="chat-msg user">${msg}</div>`;
-  el.chatUserInput.value = "";
-
-  const conv = state.activeNode.conversacion;
-  const usedConnector = state.activeUnit.teoria.conectores.some(c => normalize(msg).includes(normalize(c.palabra)));
-
-  setTimeout(() => {
-    el.chatHistory.innerHTML += `<div class="chat-msg bot">${conv.respuesta_bot}</div>`;
-    el.chatFeedback.classList.remove("hidden");
-    el.chatFeedback.innerHTML = `
-      ${usedConnector ? "✅ Has usado un conector de la unidad para dar cohesión." : "💡 Consejo: Intenta unir tus ideas usando conectores como: <strong>" + state.activeUnit.teoria.conectores.map(c => c.palabra).join(", ") + "</strong>"}<br/><br/>
-      <strong>Cómo lo diría un nativo:</strong> "${conv.ejemplo_nativo}"
-    `;
-    el.btnFinishNode.classList.remove("hidden");
-  }, 350);
-}
-
-function completeCurrentNode() {
-  if (!state.completedNodes.includes(state.activeNode.id)) {
-    state.completedNodes.push(state.activeNode.id);
-    localStorage.setItem("lc_completed", JSON.stringify(state.completedNodes));
-  }
-  exitLesson();
-}
-
-function renderNotebook() {
-  if (!state.notebook.length) {
-    el.notebookEntries.innerHTML = `<p class="empty-state">Abre la 📖 Guía de cualquier unidad o empieza una lección para llenar tu cuaderno.</p>`;
-    return;
-  }
-  el.notebookEntries.innerHTML = state.notebook.map(entry => `
-    <div class="card" style="background: var(--bg);">
-      <span class="tag">${entry.idioma}</span>
-      <h3>${entry.titulo}</h3>
-      <p class="highlight-box">${entry.teoria.regla_clave}</p>
-      <p><strong>Verbo:</strong> ${entry.teoria.tabla_verbo.infinitivo} (${entry.teoria.tabla_verbo.conjugaciones.map(c => c.persona + ": " + entry.teoria.tabla_verbo.raiz + c.terminacion).join(" | ")})</p>
-      <p style="margin-top:0.4rem;"><strong>Conectores:</strong> ${entry.teoria.conectores.map(c => c.palabra).join(", ")}</p>
-    </div>
-  `).join("");
-}
-
-function renderReviews() {
-  if (!state.reviewQueue.length) {
-    el.reviewContainer.innerHTML = `<p class="empty-state">No tienes errores pendientes. ¡Buen trabajo!</p>`;
-    return;
-  }
-  el.reviewContainer.innerHTML = state.reviewQueue.map((item, idx) => `
-    <div class="card" style="background: var(--bg);">
-      <p><strong>Reto:</strong> ${item.prompt}</p>
-      <details style="margin-top:0.6rem;">
-        <summary style="cursor:pointer; color: var(--accent);">Ver solución</summary>
-        <p style="margin-top:0.4rem; color: var(--success); font-weight:700;">${item.solucion}</p>
-        <p style="font-size:0.88rem; color: var(--text-muted);">${item.explicacion}</p>
-      </details>
-      <button class="btn-outline" style="margin-top:0.6rem;" onclick="removeReview(${idx})">✓ Dominada</button>
-    </div>
-  `).join("");
-}
-
-window.removeReview = (idx) => {
-  state.reviewQueue.splice(idx, 1);
-  localStorage.setItem("lc_reviews", JSON.stringify(state.reviewQueue));
-  updateBadges();
-  renderReviews();
-};
-
-function updateBadges() {
-  el.notebookCount.textContent = state.notebook.length;
-  el.reviewCount.textContent = state.reviewQueue.length;
-}
-
-function setupEventListeners() {
-  document.addEventListener("click", hideWordTooltip);
-  el.langSelector.addEventListener("change", () => loadCourse(el.langSelector.value));
-
-  document.getElementById("btn-exit-lesson").addEventListener("click", exitLesson);
-  el.btnPlayNormal.addEventListener("click", () => {
-    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
-    speakText(getCurrentAudioText(ex), 1.0);
+  Object.entries(contractions).forEach(([shortForm, fullForm]) => {
+    const regex = new RegExp(`\\b${shortForm}\\b`, "g");
+    s = s.replace(regex, fullForm);
   });
-  el.btnPlaySlow.addEventListener("click", () => {
-    const ex = state.activeNode.ejercicios[state.currentExerciseIndex];
-    speakText(getCurrentAudioText(ex), 0.72);
-  });
-  el.btnCantListen.addEventListener("click", () => { state.cantListenMode = true; window.speechSynthesis.cancel(); renderCurrentExercise(); });
-  el.btnCantSpeak.addEventListener("click", () => { state.cantSpeakMode = true; stopSpeechRecognition(); renderCurrentExercise(); });
-  el.btnRecord.addEventListener("click", toggleSpeechRecognition);
-  el.btnCheckAnswer.addEventListener("click", checkAnswer);
-  el.btnNextExercise.addEventListener("click", nextExercise);
-  el.btnSendChat.addEventListener("click", handleChatSubmit);
-  el.btnFinishNode.addEventListener("click", completeCurrentNode);
 
-  document.getElementById("btn-toggle-notebook-peek").addEventListener("click", () => openUnitGuide(state.activeUnit));
-  document.getElementById("btn-close-guide").addEventListener("click", () => el.guideModal.classList.add("hidden"));
+  return s.replace(/[¿?¡!.,;:']/g, "").replace(/\s+/g, " ").trim();
+}
 
-  document.getElementById("btn-clear-data").addEventListener("click", () => {
-    if (confirm("¿Reiniciar todo el progreso, nodos y cuaderno?")) {
-      localStorage.clear();
-      state.completedNodes = [];
-      state.notebook = [];
-      state.reviewQueue = [];
-      updateBadges();
-      renderNotebook();
-      renderReviews();
-      renderRoadmap();
+// === ALGORITMO LCS PARA ALINEAR PALABRAS SIN DESCUADRES ===
+function computeWordDiff(userStr, solStr) {
+  const userWords = userStr.trim().split(/\s+/);
+  const solWords = solStr.trim().split(/\s+/);
+  const m = userWords.length;
+  const n = solWords.length;
+
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (normalize(userWords[i - 1]) === normalize(solWords[j - 1])) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
     }
-  });
+  }
+
+  let i = m, j = n;
+  const userTokens = [];
+  const missingWords = [];
+  const extraWords = [];
+
+  while (i > 0 && j > 0) {
+    if (normalize(userWords[i - 1]) === normalize(solWords[j - 1])) {
+      userTokens.unshift({ word: userWords[i - 1], status: "ok" });
+      i--;
+      j--;
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      userTokens.unshift({ word: userWords[i - 1], status: "extra" });
+      extraWords.unshift(userWords[i - 1]);
+      i--;
+    } else {
+      missingWords.unshift(solWords[j - 1]);
+      j--;
+    }
+  }
+  while (i > 0) {
+    userTokens.unshift({ word: userWords[i - 1], status: "extra" });
+    extraWords.unshift(userWords[i - 1]);
+    i--;
+  }
+  while (j > 0) {
+    missingWords.unshift(solWords[j - 1]);
+    j--;
+  }
+
+  return { userTokens, missingWords, extraWords, matchedCount: dp[m][n] };
 }
+
+// === MOTOR DE DIAGNÓSTICO INTELIGENTE BASADO EN LO QUE ESCRIBISTE ===
+function buildSmartDiagnosis(rawInput, bestSol, diff, ex) {
+  const notes = [];
+  const userNorm = normalize(rawInput);
+  const solNorm = normalize(bestSol);
+  const userNormWords = userNorm.split(" ");
+  const solNormWords = solNorm.split(" ");
+
+  const cleanMissing = diff.missingWords.map(w => w.replace(/[¿?¡!.,;:]/g, ""));
+  const cleanExtra = diff.extraWords.map(w => w.replace(/[¿?¡!.,;:]/g, ""));
+
+  // 1. Detectar cambio de tiempo verbal (ej. "going to" / "-ing" frente a Presente Simple)
+  if (
+    (userNorm.includes("going to") || /\b
