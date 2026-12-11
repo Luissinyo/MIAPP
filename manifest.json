@@ -1,0 +1,16 @@
+{
+  "name": "LinguaCore — Aprendizaje Estructural",
+  "short_name": "LinguaCore",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "App de aprendizaje de idiomas con gramática estructural, cuaderno vivo y diagnóstico de errores.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3898/3898082.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

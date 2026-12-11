@@ -1,0 +1,57 @@
+{
+  "idioma_codigo": "es-ES",
+  "idioma_nombre": "Español",
+  "unidades": [
+    {
+      "id": "es-u1",
+      "titulo": "Presente y Conectores de Contraste",
+      "teoria": {
+        "regla_clave": "En español, la terminación del verbo indica quién realiza la acción, por lo que el pronombre personal (yo, tú, él) suele omitirse salvo para dar énfasis.",
+        "tabla_verbo": {
+          "infinitivo": "tener",
+          "raiz": "tien",
+          "conjugaciones": [
+            { "persona": "Yo (irregular)", "terminacion": "g-o (tengo)", "ejemplo": "Tengo mucho trabajo hoy." },
+            { "persona": "Tú", "terminacion": "es", "ejemplo": "¿Tienes tiempo luego?" },
+            { "persona": "Él / Ella", "terminacion": "e", "ejemplo": "Ella tiene ganas de salir." },
+            { "persona": "Nosotros", "terminacion": "emos (tenemos)", "ejemplo": "Tenemos clase por la mañana." }
+          ]
+        },
+        "conectores": [
+          { "palabra": "aunque", "funcion": "Contraste real", "uso": "Aunque estoy cansado, voy a entrenar." },
+          { "palabra": "sin embargo", "funcion": "Oposición formal/media", "uso": "Estudié mucho; sin embargo, el examen fue duro." },
+          { "palabra": "así que", "funcion": "Consecuencia directa", "uso": "No hay pan, así que bajaré a comprar." }
+        ]
+      },
+      "ejercicios": [
+        {
+          "tipo": "dictado",
+          "audio_texto": "Aunque llueve mucho, salgo a caminar.",
+          "solucion": "Aunque llueve mucho, salgo a caminar.",
+          "explicacion_error": "Recuerda que 'aunque' une la condición adversa con la acción principal separada por coma.",
+          "version_nativa": "Aunque esté cayendo una buena, salgo a dar una vuelta."
+        },
+        {
+          "tipo": "pronunciacion",
+          "audio_texto": "Tengo prisa, así que nos vemos mañana.",
+          "solucion": "Tengo prisa, así que nos vemos mañana.",
+          "explicacion_error": "Intenta enlazar 'así que' de forma fluida sin hacer pausa entre ambas palabras.",
+          "version_nativa": "Voy pillado de tiempo, así que nos vemos mañana."
+        },
+        {
+          "tipo": "molde",
+          "prompt": "Construye una frase usando el verbo 'tener' (1ª persona) y el conector 'sin embargo':",
+          "molde": "[Verbo tener (Yo)] sueño, [Conector] voy a terminar el proyecto.",
+          "solucion": "Tengo sueño, sin embargo voy a terminar el proyecto.",
+          "explicacion_error": "La 1ª persona del singular de 'tener' es irregular ('tengo', no 'tieno').",
+          "version_nativa": "Me caigo de sueño, pero voy a dejar esto terminado."
+        }
+      ],
+      "conversacion": {
+        "pregunta_inicial": "¿Qué planes tienes para esta tarde si hace mal tiempo?",
+        "respuesta_bot": "¡Buena elección! Usar conectores hace que tu respuesta suene mucho más natural.",
+        "ejemplo_nativo": "Aunque haga frío, seguramente salga un rato a despejarme, así que me abrigaré bien."
+      }
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaCore — Aprendizaje Estructural</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <h1>LinguaCore</h1>
+    </div>
+    <div class="controls">
+      <select id="language-selector" aria-label="Seleccionar idioma">
+        <option value="idiomas/es.json">🇪🇸 Español (Base)</option>
+      </select>
+      <button id="install-btn" class="btn-outline hidden">📲 Instalar App</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="lesson-view">🎯 Lección Activa</button>
+    <button class="tab-btn" data-tab="notebook-view">📓 Cuaderno Vivo <span id="notebook-count" class="badge">0</span></button>
+    <button class="tab-btn" data-tab="review-view">🧠 Repaso Errores <span id="review-count" class="badge warning">0</span></button>
+  </nav>
+
+  <main class="container">
+    <!-- PESTAÑA 1: LECCIÓN ACTIVA -->
+    <section id="lesson-view" class="tab-content active">
+      <div class="lesson-header">
+        <div>
+          <span id="unit-tag" class="tag">Unidad 1</span>
+          <h2 id="unit-title">Cargando unidad...</h2>
+        </div>
+        <div class="step-indicator" id="step-indicator">Paso 1 / 4</div>
+      </div>
+
+      <!-- FASE 1: PLANO TEÓRICO -->
+      <div id="phase-theory" class="card">
+        <h3>📐 Plano Estructural (Antes de practicar)</h3>
+        <p id="theory-rule" class="highlight-box"></p>
+
+        <h4>Conjugación del Verbo Clave: <span id="verb-infinitive" class="accent"></span></h4>
+        <div class="table-wrapper">
+          <table class="conj-table">
+            <thead>
+              <tr>
+                <th>Persona</th>
+                <th>Forma (Raíz + Terminación)</th>
+                <th>Ejemplo real</th>
+              </tr>
+            </thead>
+            <tbody id="verb-table-body"></tbody>
+          </table>
+        </div>
+
+        <h4>🔗 Pegamento Discursivo (Conectores)</h4>
+        <div id="connectors-list" class="connectors-grid"></div>
+
+        <div class="actions-right">
+          <button id="btn-start-practice" class="btn-primary">Guardar en Cuaderno y Empezar Práctica →</button>
+        </div>
+      </div>
+
+<!-- FASE 2: EJERCICIOS MULTISENSORIALES -->
+      <div id="phase-exercise" class="card hidden">
+        <div class="exercise-meta">
+          <span id="exercise-type-badge" class="tag secondary">Dictado</span>
+          <span id="exercise-progress">Ejercicio 1 de 3</span>
+        </div>
+
+        <p id="exercise-prompt" class="prompt-text"></p>
+
+        <!-- Controles de Audio (Para Dictado y Pronunciación) -->
+        <div id="audio-controls" class="audio-bar hidden">
+          <button id="btn-play-normal" class="btn-secondary">🔊 Escuchar (1.0x)</button>
+          <button id="btn-play-slow" class="btn-secondary">🐢 Lento (0.75x)</button>
+          <button id="btn-cant-listen" class="btn-outline">🔇 No puedo escuchar ahora</button>
+        </div>
+
+        <!-- Molde Estructural (Para Construcción Guiada) -->
+        <div id="mold-box" class="mold-container hidden"></div>
+
+        <!-- Input de Texto -->
+        <div id="text-input-area">
+          <textarea id="user-answer" rows="2" placeholder="Escribe tu respuesta aquí..."></textarea>
+        </div>
+
+        <!-- Input de Voz con gestión de estado y alternativa -->
+        <div id="speech-input-area" class="speech-box hidden">
+          <button id="btn-record" class="btn-mic">🎤 Pulsar y Hablar</button>
+          <p id="speech-transcript" class="transcript-preview">Pulsa el micrófono y repite la frase en voz alta...</p>
+          <div style="margin-top: 0.75rem;">
+            <button id="btn-cant-speak" class="btn-outline">🙊 No puedo hablar ahora (Cambiar a escritura)</button>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btn-toggle-notebook-peek" class="btn-outline">📓 Consultar Cuaderno</button>
+          <button id="btn-check-answer" class="btn-primary">Comprobar Respuesta</button>
+        </div>
+
+        <!-- DIAGNÓSTICO DE ERRORES INTELIGENTE -->
+        <div id="feedback-panel" class="feedback-panel hidden">
+          <h4 id="feedback-title"></h4>
+          <div id="diff-output" class="diff-box"></div>
+          <p id="feedback-explanation" class="explanation-text"></p>
+          <div id="native-box" class="native-box hidden">
+            <strong>💡 Cómo lo diría un nativo en la calle:</strong>
+            <p id="native-text"></p>
+          </div>
+          <button id="btn-next-exercise" class="btn-primary">Siguiente →</button>
+        </div>
+      </div>
+
+      <!-- FASE 4: MINI CONVERSACIÓN -->
+      <div id="phase-conversation" class="card hidden">
+        <h3>💬 Simulación de Conversación Real</h3>
+        <p class="subtitle">Responde usando la estructura o conectores aprendidos. Sin guiones cerrados.</p>
+        <div id="chat-history" class="chat-box"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-user-input" placeholder="Escribe tu respuesta natural..." />
+          <button id="btn-send-chat" class="btn-primary">Enviar</button>
+        </div>
+        <div id="chat-feedback" class="native-box hidden"></div>
+        <div class="actions-right">
+          <button id="btn-finish-unit" class="btn-primary hidden">Completar Unidad ✓</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: CUADERNO VIVO -->
+    <section id="notebook-view" class="tab-content">
+      <div class="card">
+        <div class="section-header">
+          <h2>📓 Tu Cuaderno Vivo</h2>
+          <button id="btn-clear-data" class="btn-danger-small">Reiniciar Progreso</button>
+        </div>
+        <p class="subtitle">Aquí se almacenan automáticamente las reglas, tablas de verbos y conectores que desbloqueas.</p>
+        <div id="notebook-entries" class="notebook-list">
+          <p class="empty-state">Aún no has guardado ninguna unidad. Completa el plano teórico de la Lección Activa.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: GIMNASIO DE REPASO (SRS) -->
+    <section id="review-view" class="tab-content">
+      <div class="card">
+        <h2>🧠 Gimnasio de Repaso Activo</h2>
+        <p class="subtitle">Frases donde cometiste algún error. Traduce o construye la frase desde cero antes de ver la solución.</p>
+        <div id="review-container">
+          <p class="empty-state">No tienes errores pendientes de repaso. ¡Buen trabajo!</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL RÁPIDO PARA CONSULTAR CUADERNO EN MITAD DE UN EJERCICIO -->
+  <div id="peek-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📓 Chuleta Rápida del Cuaderno</h3>
+        <button id="btn-close-peek" class="btn-close">✕</button>
+      </div>
+      <div id="peek-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
